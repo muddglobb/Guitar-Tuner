@@ -1,3 +1,5 @@
+import { TUNER_LIMITS } from './config.js';
+
 export async function createAudioEngine() {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: {
@@ -11,8 +13,8 @@ export async function createAudioEngine() {
   const source = audioCtx.createMediaStreamSource(stream);
   const analyser = audioCtx.createAnalyser();
 
-  analyser.fftSize = 2048;
-  analyser.smoothingTimeConstant = 0.12;
+  analyser.fftSize = TUNER_LIMITS.ANALYSER_FFT_SIZE;
+  analyser.smoothingTimeConstant = TUNER_LIMITS.ANALYSER_SMOOTHING;
   source.connect(analyser);
 
   return {

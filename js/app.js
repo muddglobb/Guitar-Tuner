@@ -131,7 +131,11 @@ function loop() {
     return;
   }
 
-  state.lastCents = smoothValue(state.lastCents, rawCents, 0.6);
+  state.lastCents = smoothValue(
+    state.lastCents,
+    rawCents,
+    TUNER_LIMITS.CENTS_SMOOTHING_PREV_WEIGHT
+  );
 
   ui.updateDisplay({
     note: freqToNoteName(stableFreq, state.refA4),
