@@ -1,4 +1,8 @@
 export function movingAverage(values, windowSize = 3) {
+  if (values.length === 0) {
+    return -1;
+  }
+
   if (values.length <= 1 || windowSize <= 1) {
     return values[values.length - 1];
   }

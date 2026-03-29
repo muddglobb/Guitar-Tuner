@@ -1,9 +1,15 @@
-export function yin(samples, sampleRate) {
-  const N = samples.length;
-  const half = Math.floor(N / 2);
+export function yin(samples, sampleRate, minHz = 60, maxHz = 1400) {
+  const half = Math.floor(samples.length / 2);
+  const minTau = Math.max(2, Math.floor(sampleRate / maxHz));
+  const maxTau = Math.min(half - 1, Math.ceil(sampleRate / minHz));
+
+  if (minTau >= maxTau) {
+    return -1;
+  }
+
   const diff = new Float32Array(half);
 
-  for (let tau = 1; tau < half; tau++) {
+  for (let tau = minTau; tau <= maxTau; tau++) {
     for (let i = 0; i < half; i++) {
       const delta = samples[i] - samples[i + tau];
       diff[tau] += delta * delta;
@@ -14,22 +20,22 @@ export function yin(samples, sampleRate) {
   cmndf[0] = 1;
   let runningSum = 0;
 
-  for (let tau = 1; tau < half; tau++) {
+  for (let tau = 1; tau <= maxTau; tau++) {
     runningSum += diff[tau];
     cmndf[tau] = runningSum === 0 ? 0 : (diff[tau] * tau) / runningSum;
   }
 
   const threshold = 0.1;
-  let tau = 2;
+  let tau = minTau;
 
-  while (tau < half) {
+  while (tau <= maxTau) {
     if (cmndf[tau] < threshold) {
-      while (tau + 1 < half && cmndf[tau + 1] < cmndf[tau]) {
+      while (tau + 1 <= maxTau && cmndf[tau + 1] < cmndf[tau]) {
         tau += 1;
       }
 
       const prev = tau > 0 ? cmndf[tau - 1] : cmndf[tau];
-      const next = tau + 1 < half ? cmndf[tau + 1] : cmndf[tau];
+      const next = tau + 1 <= maxTau ? cmndf[tau + 1] : cmndf[tau];
       const refined = tau + (next - prev) / (2 * (2 * cmndf[tau] - prev - next));
 
       return sampleRate / refined;
@@ -80,6 +86,14 @@ export function consensusPitch(yinFreq, hpsFreq) {
     if (ratio > 0.95 && ratio < 1.05) {
       return (yinFreq + hpsFreq) / 2;
     }
+  }
+
+  if (yinFreq > 0) {
+    return yinFreq;
+  }
+
+  if (hpsFreq > 0) {
+    return hpsFreq;
   }
 
   return yinFreq;

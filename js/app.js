@@ -11,12 +11,13 @@ const state = {
   selectedString: 0,
   refA4: 440,
   lastCents: 0,
+  lastDetectAt: 0,
   frameId: null,
   audioEngine: null
 };
 
 const transientGate = createTransientGate(TUNER_LIMITS.TRANSIENT_DELTA, TUNER_LIMITS.TRANSIENT_FRAMES);
-const pitchStabilizer = createPitchStabilizer(5);
+const pitchStabilizer = createPitchStabilizer(TUNER_LIMITS.PITCH_HISTORY_SIZE);
 
 const ui = createUI(STRINGS, {
   onStringSelected(index) {
@@ -92,7 +93,18 @@ function loop() {
     return;
   }
 
-  const yinFreq = yin(timeDomain, state.audioEngine.audioCtx.sampleRate);
+  const now = performance.now();
+  if (now - state.lastDetectAt < TUNER_LIMITS.DETECTION_INTERVAL_MS) {
+    return;
+  }
+  state.lastDetectAt = now;
+
+  const yinFreq = yin(
+    timeDomain,
+    state.audioEngine.audioCtx.sampleRate,
+    TUNER_LIMITS.FREQ_MIN,
+    TUNER_LIMITS.FREQ_MAX
+  );
   const hpsFreq = hps(
     state.audioEngine.getFrequencyBuffer(),
     state.audioEngine.audioCtx.sampleRate,
@@ -104,12 +116,21 @@ function loop() {
   const mergedFreq = consensusPitch(yinFreq, hpsFreq);
   const stableFreq = pitchStabilizer.push(mergedFreq);
 
+  if (!Number.isFinite(stableFreq)) {
+    return;
+  }
+
   if (stableFreq < TUNER_LIMITS.FREQ_MIN || stableFreq > TUNER_LIMITS.FREQ_MAX) {
     return;
   }
 
   const targetFreq = getTargetFreq(STRINGS, state.selectedString, state.refA4);
   const rawCents = freqToCents(stableFreq, targetFreq);
+
+  if (!Number.isFinite(rawCents)) {
+    return;
+  }
+
   state.lastCents = smoothValue(state.lastCents, rawCents, 0.6);
 
   ui.updateDisplay({

@@ -11,8 +11,8 @@ export async function createAudioEngine() {
   const source = audioCtx.createMediaStreamSource(stream);
   const analyser = audioCtx.createAnalyser();
 
-  analyser.fftSize = 4096;
-  analyser.smoothingTimeConstant = 0.3;
+  analyser.fftSize = 2048;
+  analyser.smoothingTimeConstant = 0.12;
   source.connect(analyser);
 
   return {
